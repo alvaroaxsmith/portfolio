@@ -124,8 +124,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # Only restores: the jobs without a container save node_modules, so these two do not race for the same key.
       - id: deps
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
@@ -158,8 +159,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # Only restores: the jobs without a container save node_modules, so these two do not race for the same key.
       - id: deps
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
@@ -169,7 +171,8 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: npx playwright test --project=visual
+      # One worker per runner core, like the e2e job.
+      - run: npx playwright test --project=visual --workers=4
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
