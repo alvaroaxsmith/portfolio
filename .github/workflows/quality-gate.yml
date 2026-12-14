@@ -124,14 +124,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # Only restores: the jobs without a container save node_modules, so these two do not race for the same key.
-      - id: deps
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.deps.outputs.cache-hit != 'true'
-        run: npm ci
+      # No node_modules cache here: the image has no zstd, so it could not read the one the jobs above save, and
+      # saving its own cost more (~15s) than npm ci (~8s) in a gate that usually runs once per pull request.
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: dist
@@ -159,14 +154,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # Only restores: the jobs without a container save node_modules, so these two do not race for the same key.
-      - id: deps
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.deps.outputs.cache-hit != 'true'
-        run: npm ci
+      # No node_modules cache here: the image has no zstd, so it could not read the one the jobs above save, and
+      # saving its own cost more (~15s) than npm ci (~8s) in a gate that usually runs once per pull request.
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: dist
