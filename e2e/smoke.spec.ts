@@ -263,6 +263,15 @@ test.describe('the course hint', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
+  test('leaves on its own when its clock runs out', async ({ page }) => {
+    await openCoursesWithHint(page);
+    // The clock is the hand's animation; finishing it fires the same animationend as five seconds would.
+    const hand = page.locator('app-course-hint.is-ready .timer-hand');
+    await hand.evaluate((el) => el.getAnimations().forEach((animation) => animation.finish()));
+
+    await expect(hint(page)).toHaveCount(0, prompt);
+  });
+
   test('closes when the visitor leaves the courses page', async ({ page }) => {
     await open(page, '/courses');
     await expect(hint(page)).toBeVisible();
