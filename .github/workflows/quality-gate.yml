@@ -124,13 +124,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - id: deps
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.deps.outputs.cache-hit != 'true'
-        run: npm ci
+      # No node_modules cache here: the image has no zstd, so it could not read the one the jobs above save, and
+      # saving its own cost more (~15s) than npm ci (~8s) in a gate that usually runs once per pull request.
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: dist
@@ -158,18 +154,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - id: deps
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.deps.outputs.cache-hit != 'true'
-        run: npm ci
+      # No node_modules cache here: the image has no zstd, so it could not read the one the jobs above save, and
+      # saving its own cost more (~15s) than npm ci (~8s) in a gate that usually runs once per pull request.
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
-      - run: npx playwright test --project=visual
+      # One worker per runner core, like the e2e job.
+      - run: npx playwright test --project=visual --workers=4
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
