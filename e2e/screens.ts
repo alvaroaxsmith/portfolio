@@ -121,13 +121,16 @@ export async function openScreen(page: Page, screen: Screen, lang: 'PT-BR' | 'EN
   await open(page, screen.path);
   // Interactions scroll to their target, so the layout must be final before them, not only before the capture.
   await page.evaluate(() => document.fonts.ready);
-  await settled(page);
   if (screen.path === '/courses') {
-    // The courses hint dismisses itself after a few seconds; capture the page without it, never halfway out.
+    // The screens show the page without the courses hint. It is closed through its button, dispatched so neither
+    // the pointer nor the focus moves, instead of waiting out its five-second clock: settling would wait for that
+    // clock too, so this comes first. smoke.spec.ts covers the hint leaving on its own.
     const hint = page.locator('app-course-hint');
     await hint.waitFor();
-    await expect(hint).toHaveCount(0, { timeout: 10_000 });
+    await hint.locator('.hint-close').dispatchEvent('click');
+    await expect(hint).toHaveCount(0);
   }
+  await settled(page);
   await screen.setup?.(page);
   // Lets lazy content and entrance animations finish before anything is measured. A held request keeps the
   // network busy for good, so those screens wait for the page to settle instead.
